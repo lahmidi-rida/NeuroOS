@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeuroOS · Machine monitor</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e1518;color:#e5eeef;font:14px/1.55 system-ui,sans-serif}
+main{max-width:1280px;margin:auto;padding:24px 4%}header,.row,.tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid #324144;padding-bottom:20px}.brand{font-size:24px;font-weight:700;letter-spacing:-1px}.brand b,#state,.mint{color:#76ebbe}
+small,label,.tag,footer{font:12px/1.5 monospace;color:#abc0c4}.tag{border:1px solid #395650;padding:6px 12px;border-radius:18px}
+h1{font-size:clamp(28px,4vw,40px);letter-spacing:-1.3px;margin:26px 0 0}p{margin:4px 0 22px;color:#aec1c6}h2{font-size:16px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(320px,1fr);gap:18px}section{background:#162126;border:1px solid #344449;padding:18px;border-radius:14px;margin-bottom:16px;min-width:0}
+button,input{font:14px monospace;color:inherit;background:#203137;border:1px solid #42565e;border-radius:7px;padding:9px 12px;cursor:pointer}button:hover{border-color:#76ebbe;color:#76ebbe}button:disabled{opacity:.45;cursor:default}
+.primary{color:#102521;background:#80ebc0;border-color:#80ebc0;font-weight:bold}.primary:hover{background:#b6ffe0;color:#122}
+.terminal{background:#091012;padding:0;overflow:hidden}.terminal .row{background:#19262b;padding:12px 16px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;height:340px;overflow:auto;color:#96f2bd;font:14px/1.65 monospace;padding:16px;margin:0}
+form{padding:12px;display:flex;gap:10px;border-top:1px solid #364548}input{flex:1;min-width:0;background:#0f1b1e;cursor:text}
+.tools{justify-content:flex-start;margin:10px 0}.tools button{font-size:13px}.blocks{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;margin:12px 0}
+.blocks button{padding:10px 0}.used{background:#74e8bb;color:#122620}.used:hover{color:#153}
+.task{display:grid;grid-template-columns:30px 1fr 64px 70px;gap:10px;align-items:center;font-family:monospace;padding:9px 0}.track{background:#334449;border-radius:5px;height:8px}.track div{background:#82cdff;height:100%;border-radius:5px}
+#trace{font:15px monospace;letter-spacing:3px;color:#ffcb83;overflow-wrap:anywhere;margin-top:12px}
+.file{display:grid;grid-template-columns:24px 1fr;font:13px/1.5 monospace;gap:10px;overflow-wrap:anywhere;padding:5px 0;border-top:1px solid #2a383d}
+#facts{padding:12px 0;color:#91caff;font:13px monospace}
+@media(max-width:880px){.grid{grid-template-columns:1fr}pre{height:270px;font-size:13px}section{padding:14px}main{padding:14px 3%}.task{gap:6px}.tag{font-size:11px}}
+body{background:#0a101a;color:#edf3f9}header{border-color:#354052}.brand b{color:#a3edc0}section,.terminal .row{background:#131e2b;border-color:#304153;border-radius:10px}button,input,select{background:#1b2b3d;border:1px solid #3b4d61;color:#dae5f3;border-radius:6px;padding:10px}button:focus-visible{outline:2px solid #8ef5bd}h1{font-weight:550;letter-spacing:-.04em}pre{background:linear-gradient(#060d14,#0b1620);height:285px}.terminal{border-top:2px solid #76ebbe}.task{grid-template-columns:28px 1fr 70px 62px}
+.timeline{display:flex;gap:4px;margin:12px 0}.timeline b{flex:1;padding:14px 0;text-align:center;color:#0e1a24;border-radius:5px}.A{background:#83edc3}.B{background:#98baff}.C{background:#ffc387}
+#pageTrace{display:flex;gap:5px;overflow:auto;padding:12px 0}#pageTrace div{display:grid;text-align:center;gap:4px;min-width:43px;font:14px monospace}#pageTrace span{border:1px solid #405570;border-radius:5px;padding:8px 0}#pageTrace b{color:#8aefbb}#pageTrace .miss{color:#ffae81}.tools input{min-width:130px}.bank{display:flex;align-items:center;justify-content:space-between;padding:10px;background:#0b1521;margin:8px 0;font-family:monospace}.bank button{font-size:12px}#policy{display:flex;gap:7px;flex-wrap:wrap}#policy .focus{color:#132238;background:#8de9c5}#timing{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:16px}#timing>div{min-width:0}
+@media(max-width:700px){#timing{grid-template-columns:1fr}.tag{display:none}.task{font-size:12px;gap:4px}.bank{font-size:12px}.tools button{padding:9px}.grid>div{min-width:0}}
+</style></head><body><main>
+<header><div class="brand"><b>▥</b> NeuroOS</div><div class="tag">x86 · 16-bit · Instruction simulator</div><button id="reboot">↻ Soft reboot</button></header>
+<h1>Kernel workspace</h1><p>Run the linked x86 instructions, inspect task stacks and recover a damaged virtual disk.</p>
+<div class="grid"><div><section class="terminal"><div class="row"><small>BIOS CONSOLE &nbsp; / &nbsp; 0000:7C00</small><small id="state"></small></div>
+<pre id="screen" aria-live="polite"></pre><form id="form"><input id="cmd" maxlength="63" aria-label="Shell command" placeholder="Type h for help" autocomplete="off" autofocus><button class="primary">Run ↵</button></form></section>
+<section><h2>Command shortcuts</h2><div class="tools"><button data-c="g">Timer demo</button><button data-c="t" class="primary">Round robin</button><button data-c="b">Shortest first</button><button data-c="p">Task status</button><button data-c="x">Reset tasks</button><button data-c="k">IRQ count</button></div>
+<div class="tools"><button data-c="w0 hello">Write hello</button><button data-c="r0">Read 0</button><button data-c="s">Save disk</button><button data-c="l">Load disk</button></div>
+<small>Try Write hello → Save disk → Soft reboot → Load disk. The disk lasts until this page closes or reloads.</small></section>
+<section><div class="row"><h2>Recovery lab</h2><small>Virtual floppy · two copies</small></div>
+<p>Save two different versions of a note. Flip a bit in the newer copy, then load the disk. Compare the restored note in RAM.</p>
+<div id="banks"></div><button data-c="l" class="primary">Load last valid save</button> <small id="notice" role="status"></small></section>
+</div><div>
+<section><div class="row"><h2>Task stacks</h2><small>Remaining / saved SP</small></div><div id="tasks"></div><div class="tools"><button data-c="z0">Pause / resume A</button><button data-c="z1">B</button><button data-c="z2">C</button></div><div id="trace"></div><div id="facts"></div></section>
+<section><div class="row"><h2>Memory bitmap</h2><small id="bytes"></small></div><div id="blocks" class="blocks"></div><div class="tools"><button data-c="a">Allocate 64 B</button><button data-c="m">Print map</button></div><small>Select an occupied block to release it.</small></section>
+<section><div class="row"><h2>RAM file slots</h2><small>8 × 64 bytes</small></div><div id="files"></div><div class="tools"><select id="slot" aria-label="Edit slot"></select><button id="open">Edit slot</button></div><input id="editor" style="width:100%" placeholder="Up to 60 ASCII characters" maxlength="60"><button id="write">Write to RAM</button><p id="timer"></p></section>
+</div></div>
+<section><div class="row"><h2>Scheduling comparison</h2><small>Fresh machine per policy · all arrive at zero</small></div>
+<div id="timing"></div><p>Each block represents one quantum. Mean waiting time subtracts the CPU burst from each completion time. These traces are independent of your console.</p></section>
+<section><div class="row"><h2>Page replacement simulator</h2><small>Teaching model · separate from the real-mode kernel</small></div>
+<div class="tools"><input id="refs" aria-label="Page references" value="4 3 2 1 4 3 5 4 3 2 1 5"><select id="frames" aria-label="Frame count"><option value="2">2 frames</option><option selected value="3">3 frames</option><option value="4">4 frames</option><option value="5">5 frames</option></select></div>
+<div id="policy"></div><div id="pageTrace"></div><small>Orange F indicates a fault. Green H indicates a hit. Optimal uses future references as a comparison bound.</small></section>
+<footer>Built from the linked image using GNU objdump. Simplified BIOS services · One simulated keyboard interrupt per input character · No access to your computer’s disks.</footer></main>
+<script>/*MACHINE*/</script>
+<script>
+const $=id=>document.getElementById(id),L=firmware.labels
+let vm=new Machine(),trace=[]
+const hex=n=>n.toString(16).toUpperCase().padStart(4,'0')
+function el(parent,tag,text,cls=''){
+ const node=document.createElement(tag);node.textContent=text;node.className=cls;parent.append(node);return node
+}
+function render(){
+ $('banks').replaceChildren()
+ for(let i=0;i<2;i++){
+  const s=vm.disk.slice(i*512,i*512+512),v=new DataView(s.buffer),gen=v.getUint16(2,true)
+  let a=gen,b=0
+  for(const x of s.slice(8)){a=(a+x)&65535;b=(b+a)&65535}
+  const good=v.getUint16(0,true)===0x4e53&&gen>0&&a===v.getUint16(4,true)&&b===v.getUint16(6,true)&&Array.from({length:8},(_,j)=>s[68+63*j]).every(x=>!x)
+  const line=el($('banks'),'div','','bank')
+  el(line,'span','Sector '+(10+i)+' · '+(good?'v'+gen:gen?'Invalid':'Empty'),good?'mint':'')
+  const flip=el(line,'button','Flip bit')
+  flip.disabled=!gen
+  flip.onclick=()=>{vm.disk[i*512+8]^=1;$('notice').textContent='Sector '+(10+i)+' changed';render()}
+ }
+ const screen=$('screen')
+ screen.textContent=vm.out.slice(-12000);screen.scrollTop=screen.scrollHeight
+ $('state').textContent=vm.halted?'HALTED':'● WAITING FOR INPUT'
+ $('tasks').replaceChildren()
+ for(let i=0;i<3;i++){
+  const row=el($('tasks'),'div','','task'),n=vm.mem[L.jobs+i],max=vm.mem[L.initial+i]
+  el(row,'b','ABC'[i])
+  el(el(row,'div','','track'),'div','').style.width=n/max*100+'%'
+  el(row,'span',vm.mem[L.paused+i]?'Paused':n+' / '+max)
+  el(row,'span','0x'+hex(vm.word(L.saved+2*i)),'mint')
+ }
+ $('timer').textContent='Timer slices: '+vm.word(L.rounds)+' · Worker counters: '+[0,2,4].map(i=>vm.word(L.work+i)).join(' / ')
+ $('trace').textContent=trace.join(' → ')||'No steps yet'
+ $('facts').textContent='SP '+hex(vm.r.sp)+' · IRQ1 '+vm.word(L.irq_count)+' · '+vm.steps+' steps'
+ $('blocks').replaceChildren();$('files').replaceChildren()
+ let count=0
+ for(let i=0;i<8;i++){
+  const used=!!(vm.mem[L.bitmap]&(1<<i))
+  if(used)count++
+  const b=el($('blocks'),'button',i,used?'used':'')
+  b.disabled=!used||vm.halted;b.onclick=()=>run('f'+i)
+  b.title='Block '+i+' · 0x'+hex(L.heap+64*i)
+  const row=el($('files'),'div','','file')
+  el(row,'span',i,'mint')
+  el(row,'span',String.fromCharCode(...vm.mem.slice(L.files+64*i,L.files+64*i+64)).split('\0')[0]||'—')
+ }
+ $('bytes').textContent=count*64+' / 512 B'
+ document.querySelectorAll('[data-c],form button,input').forEach(n=>n.disabled=!!vm.halted)
+}
+for(let i=0;i<8;i++)$('slot').add(new Option('File '+i,i))
+$('open').onclick=()=>{$('editor').value=$('files').children[+$('slot').value].lastChild.textContent.replace(/^—$/,'')}
+$('write').onclick=()=>run('w'+$('slot').value+' '+$('editor').value)
+function run(line){
+ if(line[0]==='v'){$('editor').focus();return}
+ const result=vm.command(line.replace(/[^ -~]/g,'').slice(0,63))
+ if(['t','b'].includes(line[0]))trace=[...trace,result.split('\r\n')[1]].slice(-8)
+ if(line[0]==='x')trace=[]
+ render()
+}
+$('form').onsubmit=e=>{e.preventDefault();run($('cmd').value);$('cmd').value=''}
+$('reboot').onclick=()=>{vm=new Machine(vm.disk);trace=[];render()}
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>run(b.dataset.c))
+for(const [op,label] of [['t','Round robin'],['b','Shortest remaining time']]){
+ const s=schedule(op),box=el($('timing'),'div','')
+ el(box,'b',label)
+ const ribbon=el(box,'div','','timeline')
+ for(const t of s.timeline)el(ribbon,'b',t,t)
+ el(box,'small','Wait '+s.waiting.toFixed(2)+' · Turnaround '+s.turnaround.toFixed(2)+' quanta')
+}
+let chosen='LRU'
+function replay(){
+ const input=$('refs').value.trim().split(/[ ,]+/)
+ $('policy').replaceChildren();$('pageTrace').replaceChildren()
+ if(input.length>80||input.some(x=>!/^\d{1,2}$/.test(x))){$('policy').textContent='Enter 1–80 page numbers from 0 to 99.';return}
+ for(const policy of ['FIFO','LRU','Optimal']){
+  const frames=+$('frames').value,trace=pages(input.map(Number),frames,policy)
+  const b=el($('policy'),'button',policy+' · '+trace.at(-1).faults+' faults',chosen===policy?'focus':'')
+  b.onclick=()=>{chosen=policy;replay()}
+  if(policy===chosen)for(const step of trace){
+   const col=el($('pageTrace'),'div','')
+   el(col,'strong',step.page)
+   for(let i=0;i<frames;i++)el(col,'span',step.frames[i]??'·')
+   el(col,'b',step.hit?'H':'F',step.hit?'':'miss')
+  }
+ }
+}
+$('refs').oninput=$('frames').onchange=replay
+replay()
+render()
+</script></body></html>

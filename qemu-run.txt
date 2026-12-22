@@ -1,0 +1,39 @@
+NeuroOS / x86 real mode   [ h for commands ]
+w0 text  r0 read  d0 delete  s save  l load  |  a alloc  f0 free  m map
+v files g IRQ0 t RR b SRTF z0 pause/resume p tasks x reset k IRQ1 q halt
+os> t
+A
+os> b
+B
+os> z2
+OK
+os> p
+A=2 B=0 C=-
+os> g
+IRQ0: 18 slices / 3 workers
+os> w0 alpha
+OK
+os> s
+OK
+os> w0 bravo
+OK
+os> s
+OK
+os> 
+NeuroOS / x86 real mode   [ h for commands ]
+w0 text  r0 read  d0 delete  s save  l load  |  a alloc  f0 free  m map
+v files g IRQ0 t RR b SRTF z0 pause/resume p tasks x reset k IRQ1 q halt
+os> l
+OK
+os> r0
+bravo
+os> 
+NeuroOS / x86 real mode   [ h for commands ]
+w0 text  r0 read  d0 delete  s save  l load  |  a alloc  f0 free  m map
+v files g IRQ0 t RR b SRTF z0 pause/resume p tasks x reset k IRQ1 q halt
+os> l
+OK
+os> r0
+alpha
+os> 
+QEMU passed: scheduling, IRQ0, two saves, cold boot and damaged-sector fallback.
