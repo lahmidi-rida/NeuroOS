@@ -1,0 +1,29 @@
+name: Kernel checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  boot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: sh build.sh
+      - run: node test_machine.js
+      - run: python -m pip install -r requirements.txt
+      - run: python test_boot.py
+      - run: node study.js
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 seabios
+      - run: python qemu_test.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neuroos-demo
+          path: |
+            NeuroOS.html
+            neuro.img
